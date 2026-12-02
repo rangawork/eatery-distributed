@@ -1,0 +1,166 @@
+﻿apiVersion: v1
+kind: Namespace
+metadata:
+  name: eatery
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: eatery-sqlite-pvc
+  namespace: eatery
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: menu-pricing-mcp
+  namespace: eatery
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: menu-pricing-mcp
+  template:
+    metadata:
+      labels:
+        app: menu-pricing-mcp
+    spec:
+      containers:
+        - name: mcp
+          image: eatery-mcp:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8001
+          env:
+            - name: MCP_HOST
+              value: "0.0.0.0"
+            - name: MCP_PORT
+              value: "8001"
+            - name: MCP_MODULE
+              value: "eatery_mcp.servers.menu_pricing_server"
+            - name: EATERY_DB_PATH
+              value: "/data/eatery.db"
+          volumeMounts:
+            - name: sqlite-data
+              mountPath: /data
+      volumes:
+        - name: sqlite-data
+          persistentVolumeClaim:
+            claimName: eatery-sqlite-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: menu-pricing-mcp
+  namespace: eatery
+spec:
+  selector:
+    app: menu-pricing-mcp
+  ports:
+    - port: 8001
+      targetPort: 8001
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payment-mcp
+  namespace: eatery
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: payment-mcp
+  template:
+    metadata:
+      labels:
+        app: payment-mcp
+    spec:
+      containers:
+        - name: mcp
+          image: eatery-mcp:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8002
+          env:
+            - name: MCP_HOST
+              value: "0.0.0.0"
+            - name: MCP_PORT
+              value: "8002"
+            - name: MCP_MODULE
+              value: "eatery_mcp.servers.payment_server"
+            - name: EATERY_DB_PATH
+              value: "/data/eatery.db"
+          volumeMounts:
+            - name: sqlite-data
+              mountPath: /data
+      volumes:
+        - name: sqlite-data
+          persistentVolumeClaim:
+            claimName: eatery-sqlite-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: payment-mcp
+  namespace: eatery
+spec:
+  selector:
+    app: payment-mcp
+  ports:
+    - port: 8002
+      targetPort: 8002
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: receipt-mcp
+  namespace: eatery
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: receipt-mcp
+  template:
+    metadata:
+      labels:
+        app: receipt-mcp
+    spec:
+      containers:
+        - name: mcp
+          image: eatery-mcp:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8003
+          env:
+            - name: MCP_HOST
+              value: "0.0.0.0"
+            - name: MCP_PORT
+              value: "8003"
+            - name: MCP_MODULE
+              value: "eatery_mcp.servers.receipt_server"
+            - name: EATERY_DB_PATH
+              value: "/data/eatery.db"
+          volumeMounts:
+            - name: sqlite-data
+              mountPath: /data
+      volumes:
+        - name: sqlite-data
+          persistentVolumeClaim:
+            claimName: eatery-sqlite-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: receipt-mcp
+  namespace: eatery
+spec:
+  selector:
+    app: receipt-mcp
+  ports:
+    - port: 8003
+      targetPort: 8003
